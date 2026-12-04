@@ -5,6 +5,7 @@ import Image from 'next/image';
 import { motion } from 'framer-motion';
 import GlassCard from './GlassCard';
 import { FaYoutube, FaGithub, FaLinkedin } from 'react-icons/fa';
+import { handleSectionLinkClick } from '@/lib/scrollToSection';
 
 const About = () => {
   return (
@@ -74,7 +75,8 @@ const About = () => {
             </div>
 
             <Link
-              href="#contact"
+              href="/#contact"
+              onClick={(e) => handleSectionLinkClick(e, 'contact')}
               className="btn btn-primary w-full mt-6 rounded-xl font-semibold hover:shadow-lg shadow-primary/20 transition-all"
             >
               Hire Me / Let’s Work Together

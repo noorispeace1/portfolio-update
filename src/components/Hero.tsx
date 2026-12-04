@@ -1,22 +1,124 @@
 "use client";
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import gsap from 'gsap';
 import { FaGithub, FaLinkedin, FaYoutube } from 'react-icons/fa';
+import { handleSectionLinkClick } from '@/lib/scrollToSection';
+
+interface HeroStatItem {
+  start?: number;
+  target?: number;
+  decimals?: number;
+  suffix?: string;
+  staticText?: string;
+  label: string;
+  href: string;
+}
 
 const solutionBadges = [
-  { label: 'ERP Systems', icon: 'hub' },
-  { label: 'AMS Platforms', icon: 'badge' },
-  { label: 'Multi-Tenant SaaS', icon: 'layers' },
-  { label: 'DevOps & VPS', icon: 'dns' },
+  { label: 'ERP Systems', icon: 'hub', sectionId: 'projects' },
+  { label: 'AMS Platforms', icon: 'badge', sectionId: 'projects' },
+  { label: 'Multi-Tenant SaaS', icon: 'layers', sectionId: 'projects' },
+  { label: 'DevOps & VPS', icon: 'dns', sectionId: 'experience' },
 ];
 
-const heroStats = [
-  { value: '35+', label: 'Live & GitHub Projects' },
-  { value: '1.5+ Yrs', label: 'Industry Experience' },
-  { value: 'ERP / AMS', label: 'Enterprise Solutions' },
+const heroStats: HeroStatItem[] = [
+  { start: 1, target: 35, decimals: 0, suffix: '+', label: 'Live & GitHub Projects', href: 'projects' },
+  { start: 0.1, target: 1.5, decimals: 1, suffix: '+ Yrs', label: 'Industry Experience', href: 'experience' },
+  { staticText: 'ERP / AMS', label: 'Enterprise Solutions', href: 'projects' },
 ];
+
+const SCRAMBLE_STEPS = ['01 / 02', '04 / 08', '12 / 16', '24 / 32', 'ERP / AMS'];
+
+const StatCard = ({ stat, index }: { stat: HeroStatItem; index: number }) => {
+  const initialLabel =
+    stat.target !== undefined
+      ? `${(stat.start ?? 1).toFixed(stat.decimals || 0)}${stat.suffix || ''}`
+      : SCRAMBLE_STEPS[0];
+
+  const [displayValue, setDisplayValue] = useState<string>(initialLabel);
+
+  useEffect(() => {
+    let rafId = 0;
+    let stepTimer: ReturnType<typeof setInterval> | null = null;
+    let delayTimer: ReturnType<typeof setTimeout> | null = null;
+
+    const startCounting = () => {
+      delayTimer = setTimeout(() => {
+        if (stat.target !== undefined) {
+          const duration = 1050;
+          const startTime = performance.now();
+          const startVal = stat.start ?? 1;
+          const target = stat.target;
+          const decimals = stat.decimals || 0;
+          const suffix = stat.suffix || '';
+
+          const tick = (now: number) => {
+            const elapsed = now - startTime;
+            const progress = Math.min(elapsed / duration, 1);
+            const eased = 1 - Math.pow(1 - progress, 2);
+            const current = startVal + (target - startVal) * eased;
+            const formatted =
+              decimals > 0
+                ? current.toFixed(decimals)
+                : Math.min(target, Math.max(startVal, Math.round(current))).toString();
+            setDisplayValue(`${formatted}${suffix}`);
+
+            if (progress < 1) {
+              rafId = requestAnimationFrame(tick);
+            } else {
+              setDisplayValue(`${target.toFixed(decimals)}${suffix}`);
+            }
+          };
+
+          rafId = requestAnimationFrame(tick);
+        } else {
+          let step = 0;
+          stepTimer = setInterval(() => {
+            step += 1;
+            if (step < SCRAMBLE_STEPS.length) {
+              setDisplayValue(SCRAMBLE_STEPS[step]);
+            } else {
+              setDisplayValue(stat.staticText || 'ERP / AMS');
+              if (stepTimer) clearInterval(stepTimer);
+            }
+          }, 210);
+        }
+      }, index * 80);
+    };
+
+    if (typeof window !== 'undefined' && (window as Window & { __preloaderDone?: boolean }).__preloaderDone) {
+      startCounting();
+    } else if (typeof window !== 'undefined') {
+      window.addEventListener('preloader-done', startCounting, { once: true });
+    }
+
+    return () => {
+      if (typeof window !== 'undefined') {
+        window.removeEventListener('preloader-done', startCounting);
+      }
+      if (delayTimer) clearTimeout(delayTimer);
+      if (rafId) cancelAnimationFrame(rafId);
+      if (stepTimer) clearInterval(stepTimer);
+    };
+  }, [stat, index]);
+
+  return (
+    <Link
+      href={`/#${stat.href}`}
+      onClick={(e) => handleSectionLinkClick(e, stat.href)}
+      className="block p-3 sm:p-3.5 rounded-2xl bg-[#0e0a1a]/85 border border-on-surface/10 hover:border-primary/45 backdrop-blur-md text-center lg:text-left transition-all duration-300 shadow-[0_0_20px_rgba(0,102,255,0.08)] hover:-translate-y-0.5"
+    >
+      <p className="text-base sm:text-xl font-display font-bold text-primary tabular-nums">
+        {displayValue}
+      </p>
+      <p className="text-[10px] sm:text-xs text-on-surface-variant leading-tight mt-0.5">
+        {stat.label}
+      </p>
+    </Link>
+  );
+};
 
 const Hero = () => {
   const polygonRef = useRef<HTMLDivElement | null>(null);
@@ -144,21 +246,24 @@ const Hero = () => {
 
           <div className="flex flex-wrap justify-center lg:justify-start gap-2 pt-1">
             {solutionBadges.map((item) => (
-              <span
+              <Link
                 key={item.label}
+                href={`/#${item.sectionId}`}
+                onClick={(e) => handleSectionLinkClick(e, item.sectionId)}
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-on-surface/[0.04] border border-on-surface/10 text-xs font-semibold text-on-surface-variant hover:border-primary/40 hover:text-on-surface transition-colors"
               >
                 <span className="material-symbols-outlined text-[15px] text-primary">
                   {item.icon}
                 </span>
                 {item.label}
-              </span>
+              </Link>
             ))}
           </div>
 
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-center lg:justify-start gap-3 pt-2">
             <Link
-              href="#projects"
+              href="/#projects"
+              onClick={(e) => handleSectionLinkClick(e, 'projects')}
               className="inline-flex items-center justify-center gap-2.5 px-6 py-3 rounded-xl bg-primary hover:bg-primary-container text-white text-xs sm:text-sm tracking-wider font-bold shadow-[0_0_24px_rgba(0,102,255,0.45)] transition-all duration-300"
             >
               <span className="material-symbols-outlined text-[18px]">layers</span>
@@ -166,7 +271,8 @@ const Hero = () => {
             </Link>
 
             <Link
-              href="#contact"
+              href="/#contact"
+              onClick={(e) => handleSectionLinkClick(e, 'contact')}
               className="inline-flex items-center justify-center gap-2.5 px-6 py-3 border border-[#4d1f85] bg-[#1a0b33]/80 hover:bg-[#4d1f85]/80 text-[#d4bfff] rounded-xl transition-all duration-300 backdrop-blur-md text-xs sm:text-sm tracking-wider font-bold shadow-[0_0_20px_rgba(77,31,133,0.35)]"
             >
               <span className="material-symbols-outlined text-[18px]">mail</span>
@@ -183,18 +289,8 @@ const Hero = () => {
           </div>
 
           <div className="grid grid-cols-3 gap-2.5 sm:gap-4 pt-3 max-w-xl mx-auto lg:mx-0">
-            {heroStats.map((stat) => (
-              <div
-                key={stat.label}
-                className="p-3 sm:p-3.5 rounded-2xl bg-[#0e0a1a]/80 border border-on-surface/10 backdrop-blur-md text-center lg:text-left"
-              >
-                <p className="text-base sm:text-xl font-display font-bold text-primary">
-                  {stat.value}
-                </p>
-                <p className="text-[10px] sm:text-xs text-on-surface-variant leading-tight mt-0.5">
-                  {stat.label}
-                </p>
-              </div>
+            {heroStats.map((stat, idx) => (
+              <StatCard key={stat.label} stat={stat} index={idx} />
             ))}
           </div>
 
