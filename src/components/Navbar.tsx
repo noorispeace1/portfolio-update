@@ -5,7 +5,13 @@ import Link from 'next/link';
 import gsap from 'gsap';
 import ThemeToggle from './ThemeToggle';
 
-// Custom N Logo Component (S logo er poriborte)
+interface NavLinkItem {
+  href: string;
+  label: string;
+  id: string;
+  icon: string;
+}
+
 const NLogo = () => (
   <div className="relative flex items-center justify-center w-10 h-10 overflow-hidden rounded-xl bg-primary shadow-lg group">
     <span className="text-2xl font-black text-white transition-transform duration-300 group-hover:scale-110">
@@ -15,7 +21,7 @@ const NLogo = () => (
   </div>
 );
 
-const navLinks = [
+const navLinks: NavLinkItem[] = [
   { href: '#hero', label: 'Home', id: 'hero', icon: 'home' },
   { href: '#about', label: 'About', id: 'about', icon: 'person' },
   { href: '#projects', label: 'Projects', id: 'projects', icon: 'layers' },
@@ -25,20 +31,21 @@ const navLinks = [
 ];
 
 const Navbar = () => {
-  const [activeSection, setActiveSection] = useState('hero');
-  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-  const [isScrolled, setIsScrolled] = useState(false);
-  const navRef = useRef(null);
+  const [activeSection, setActiveSection] = useState<string>('hero');
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState<boolean>(false);
+  const [isScrolled, setIsScrolled] = useState<boolean>(false);
+  const navRef = useRef<HTMLElement | null>(null);
 
-  // GSAP Initial Animation
   useEffect(() => {
-    gsap.fromTo(navRef.current, 
-      { y: -50, opacity: 0 },
-      { y: 0, opacity: 1, duration: 1, ease: "power3.out", delay: 0.2 }
-    );
+    if (navRef.current) {
+      gsap.fromTo(
+        navRef.current,
+        { y: -50, opacity: 0 },
+        { y: 0, opacity: 1, duration: 1, ease: 'power3.out', delay: 0.2 }
+      );
+    }
   }, []);
 
-  // Handle scroll effects (shadow/blur)
   useEffect(() => {
     const handleScroll = () => {
       setIsScrolled(window.scrollY > 20);
@@ -51,15 +58,14 @@ const Navbar = () => {
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
-  // Scroll Spy with Intersection Observer
   useEffect(() => {
-    const observerOptions = {
+    const observerOptions: IntersectionObserverInit = {
       root: null,
       rootMargin: '-40% 0px -40% 0px',
       threshold: 0,
     };
 
-    const observerCallback = (entries) => {
+    const observerCallback: IntersectionObserverCallback = (entries) => {
       entries.forEach((entry) => {
         if (entry.isIntersecting) {
           setActiveSection(entry.target.id);
@@ -77,6 +83,26 @@ const Navbar = () => {
     return () => observer.disconnect();
   }, []);
 
+  const handleNavClick = (e: React.MouseEvent<HTMLAnchorElement>, href: string) => {
+    if (href.startsWith('#')) {
+      const targetId = href.replace('#', '');
+      const element = document.getElementById(targetId);
+
+      setIsMobileMenuOpen(false);
+      setActiveSection(targetId);
+
+      if (window.location.pathname === '/' || window.location.pathname === '') {
+        if (element) {
+          e.preventDefault();
+          window.history.pushState(null, '', `/${href}`);
+          element.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      }
+    } else {
+      setIsMobileMenuOpen(false);
+    }
+  };
+
   return (
     <nav
       ref={navRef}
@@ -86,7 +112,6 @@ const Navbar = () => {
     >
       <div className="max-w-7xl mx-auto flex items-center justify-between pointer-events-auto">
         <div className="flex items-center gap-4">
-          {/* Mobile Menu Toggle */}
           <button
             onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
             className="lg:hidden btn btn-ghost btn-circle text-on-surface hover:bg-on-surface/5"
@@ -97,8 +122,11 @@ const Navbar = () => {
             </span>
           </button>
 
-          {/* Updated N Logo Link */}
-          <Link href="/#hero" className="flex items-center gap-3 hover:opacity-90 transition-all">
+          <Link
+            href="/#hero"
+            onClick={(e) => handleNavClick(e, '#hero')}
+            className="flex items-center gap-3 hover:opacity-90 transition-all"
+          >
             <NLogo />
             <span className="hidden sm:block text-xl font-bold tracking-tighter text-on-surface">
               NOOR<span className="text-primary">.</span>
@@ -107,16 +135,19 @@ const Navbar = () => {
         </div>
 
         {/* Desktop Menu */}
-        <div className={`hidden lg:flex items-center transition-all duration-500 rounded-full px-2 py-1.5 ${
-            isScrolled 
-              ? 'bg-background/90 backdrop-blur-2xl border border-on-surface/10 shadow-lg' 
+        <div
+          className={`hidden lg:flex items-center transition-all duration-500 rounded-full px-2 py-1.5 ${
+            isScrolled
+              ? 'bg-background/90 backdrop-blur-2xl border border-on-surface/10 shadow-lg'
               : 'bg-on-surface/5 backdrop-blur-md border border-on-surface/10'
-          }`}>
+          }`}
+        >
           <ul className="flex items-center gap-1">
             {navLinks.map((link) => (
               <li key={link.href} className="relative group">
                 <Link
                   href={link.href.startsWith('#') ? `/${link.href}` : link.href}
+                  onClick={(e) => handleNavClick(e, link.href)}
                   className={`flex items-center gap-2 px-5 py-2.5 text-sm font-medium tracking-wide transition-all duration-300 rounded-full relative z-10 ${
                     activeSection === link.id
                       ? 'text-on-surface'
@@ -130,12 +161,11 @@ const Navbar = () => {
                   <motion.div
                     layoutId="activeTab"
                     className="absolute inset-0 bg-on-surface/10 border border-on-surface/5 rounded-full -z-10"
-                    transition={{ type: "spring", bounce: 0.2, duration: 0.6 }}
+                    transition={{ type: 'spring', bounce: 0.2, duration: 0.6 }}
                   />
                 )}
               </li>
             ))}
-            {/* Resume Button */}
             <li className="relative group ml-2">
               <Link
                 href="/resume"
@@ -166,7 +196,7 @@ const Navbar = () => {
               {navLinks.map((link) => (
                 <li key={link.href}>
                   <Link
-                    onClick={() => setIsMobileMenuOpen(false)}
+                    onClick={(e) => handleNavClick(e, link.href)}
                     href={link.href.startsWith('#') ? `/${link.href}` : link.href}
                     className={`flex items-center justify-between p-4 rounded-2xl transition-all ${
                       activeSection === link.id
@@ -180,12 +210,11 @@ const Navbar = () => {
                     </span>
 
                     {activeSection === link.id && (
-                      <span className="w-2 h-2 bg-primary rounded-full shadow-[0_0_10px_var(--primary)]"></span>
+                      <span className="w-2 h-2 bg-primary rounded-full shadow-[0_0_10px_var(--primary)]" />
                     )}
                   </Link>
                 </li>
               ))}
-              {/* Mobile Resume Button */}
               <li>
                 <Link
                   href="/resume"

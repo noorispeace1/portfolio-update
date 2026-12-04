@@ -2,19 +2,24 @@
 import React, { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 
+type ThemeMode = 'dark' | 'light';
+
+const getInitialTheme = (): ThemeMode => {
+  if (typeof window === 'undefined') return 'dark';
+  return window.localStorage.getItem('theme') === 'light' ? 'light' : 'dark';
+};
+
 const ThemeToggle = () => {
-  const [theme, setTheme] = useState('dark');
+  const [theme, setTheme] = useState<ThemeMode>(getInitialTheme);
 
   useEffect(() => {
-    const savedTheme = localStorage.getItem('theme') || 'dark';
-    setTheme(savedTheme);
-    document.documentElement.classList.toggle('dark', savedTheme === 'dark');
-  }, []);
+    document.documentElement.classList.toggle('dark', theme === 'dark');
+  }, [theme]);
 
   const toggleTheme = () => {
-    const newTheme = theme === 'dark' ? 'light' : 'dark';
+    const newTheme: ThemeMode = theme === 'dark' ? 'light' : 'dark';
     setTheme(newTheme);
-    localStorage.setItem('theme', newTheme);
+    window.localStorage.setItem('theme', newTheme);
     document.documentElement.classList.toggle('dark', newTheme === 'dark');
   };
 
@@ -27,7 +32,7 @@ const ThemeToggle = () => {
       <motion.div
         initial={false}
         animate={{ rotate: theme === 'dark' ? 0 : 180, scale: 1 }}
-        transition={{ type: "spring", stiffness: 200, damping: 10 }}
+        transition={{ type: 'spring', stiffness: 200, damping: 10 }}
         className="flex items-center justify-center"
       >
         <span className="material-symbols-outlined text-[24px]">
