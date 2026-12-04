@@ -13,13 +13,12 @@ import Experience from '@/components/Experience';
 
 export default function Home() {
   useEffect(() => {
-    if (typeof window !== 'undefined') {
-      window.history.scrollRestoration = 'manual';
-    }
+    if (typeof window === 'undefined') return;
+    window.history.scrollRestoration = 'manual';
 
-    if (window.location.hash) {
-      const targetId = window.location.hash.replace('#', '');
-      const element = document.getElementById(targetId);
+    const hash = window.location.hash.replace('#', '');
+    if (hash && hash !== 'hero') {
+      const element = document.getElementById(hash);
       if (element) {
         const timer = setTimeout(() => {
           element.scrollIntoView({ behavior: 'smooth', block: 'start' });

@@ -4,6 +4,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import Link from 'next/link';
 import gsap from 'gsap';
 import ThemeToggle from './ThemeToggle';
+import { handleSectionLinkClick } from '@/lib/scrollToSection';
 
 interface NavLinkItem {
   href: string;
@@ -26,6 +27,7 @@ const navLinks: NavLinkItem[] = [
   { href: '#about', label: 'About', id: 'about', icon: 'person' },
   { href: '#projects', label: 'Projects', id: 'projects', icon: 'layers' },
   { href: '#skills', label: 'Skills', id: 'skills', icon: 'code' },
+  { href: '#experience', label: 'Experience', id: 'experience', icon: 'work' },
   { href: '#qualification', label: 'Qualification', id: 'qualification', icon: 'school' },
   { href: '#contact', label: 'Contact', id: 'contact', icon: 'mail' },
 ];
@@ -86,18 +88,10 @@ const Navbar = () => {
   const handleNavClick = (e: React.MouseEvent<HTMLAnchorElement>, href: string) => {
     if (href.startsWith('#')) {
       const targetId = href.replace('#', '');
-      const element = document.getElementById(targetId);
-
-      setIsMobileMenuOpen(false);
-      setActiveSection(targetId);
-
-      if (window.location.pathname === '/' || window.location.pathname === '') {
-        if (element) {
-          e.preventDefault();
-          window.history.pushState(null, '', `/${href}`);
-          element.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        }
-      }
+      handleSectionLinkClick(e, targetId, () => {
+        setIsMobileMenuOpen(false);
+        setActiveSection(targetId);
+      });
     } else {
       setIsMobileMenuOpen(false);
     }
@@ -123,7 +117,7 @@ const Navbar = () => {
           </button>
 
           <Link
-            href="/#hero"
+            href="/"
             onClick={(e) => handleNavClick(e, '#hero')}
             className="flex items-center gap-3 hover:opacity-90 transition-all"
           >
@@ -146,9 +140,9 @@ const Navbar = () => {
             {navLinks.map((link) => (
               <li key={link.href} className="relative group">
                 <Link
-                  href={link.href.startsWith('#') ? `/${link.href}` : link.href}
+                  href={link.id === 'hero' ? '/' : `/${link.href}`}
                   onClick={(e) => handleNavClick(e, link.href)}
-                  className={`flex items-center gap-2 px-5 py-2.5 text-sm font-medium tracking-wide transition-all duration-300 rounded-full relative z-10 ${
+                  className={`flex items-center gap-1.5 px-3.5 xl:px-4 py-2 text-xs xl:text-sm font-medium tracking-wide transition-all duration-300 rounded-full relative z-10 ${
                     activeSection === link.id
                       ? 'text-on-surface'
                       : 'text-on-surface-variant hover:text-on-surface'
@@ -197,7 +191,7 @@ const Navbar = () => {
                 <li key={link.href}>
                   <Link
                     onClick={(e) => handleNavClick(e, link.href)}
-                    href={link.href.startsWith('#') ? `/${link.href}` : link.href}
+                    href={link.id === 'hero' ? '/' : `/${link.href}`}
                     className={`flex items-center justify-between p-4 rounded-2xl transition-all ${
                       activeSection === link.id
                         ? 'bg-primary/20 text-on-surface border border-primary/30'

@@ -2,7 +2,16 @@
 import React, { useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { FaGithub, FaLinkedin, FaYoutube, FaCode } from 'react-icons/fa';
-import type { ApiResponse, ContactPayload } from '@/types/portfolio';
+import type { ContactPayload } from '@/types/portfolio';
+import { contactSchema } from '@/lib/contactSchema';
+
+const WEB3FORMS_ACCESS_KEY =
+  process.env.NEXT_PUBLIC_WEB3FORMS_ACCESS_KEY || 'a9edecd3-9cdf-48ce-adb4-a2e4e2f49a3b';
+
+interface Web3FormsResponse {
+  success: boolean;
+  message?: string;
+}
 
 const INITIAL_FORM: ContactPayload = {
   name: '',
@@ -25,23 +34,41 @@ const Contact = () => {
     setStatusMessage('');
     setStatusType('idle');
 
-    try {
-      const res = await fetch('/api/contact', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(form),
-      });
-      const json = (await res.json()) as ApiResponse;
+    const parsed = contactSchema.safeParse(form);
+    if (!parsed.success) {
+      setStatusType('error');
+      setStatusMessage('Please fix the highlighted fields and try again.');
+      setFieldErrors(parsed.error.flatten().fieldErrors);
+      setSubmitting(false);
+      return;
+    }
 
-      if (!res.ok || !json.success) {
+    try {
+      const formData = new FormData(e.currentTarget);
+      formData.set('access_key', WEB3FORMS_ACCESS_KEY);
+      formData.set('from_name', parsed.data.name);
+
+      const response = await fetch('https://api.web3forms.com/submit', {
+        method: 'POST',
+        body: formData,
+      });
+      const data = (await response.json()) as Web3FormsResponse;
+
+      if (!response.ok || !data.success) {
         setStatusType('error');
-        setStatusMessage(json.message || 'Could not send message. Please check your inputs.');
-        if (json.errors) setFieldErrors(json.errors);
+        setStatusMessage(data.message || 'Something went wrong. Please try again.');
         return;
       }
 
+      // Also archive a copy in the local Next.js backend
+      void fetch('/api/contact', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(parsed.data),
+      }).catch(() => {});
+
       setStatusType('success');
-      setStatusMessage(json.message || 'Message sent successfully!');
+      setStatusMessage('Message sent successfully! Your message has been delivered to my Gmail.');
       setForm(INITIAL_FORM);
     } catch {
       setStatusType('error');
@@ -79,37 +106,52 @@ const Contact = () => {
           </div>
 
           <div className="space-y-4">
-            <div className="flex items-center gap-4 sm:gap-5 p-4 sm:p-5 rounded-2xl bg-[#120822]/80 border border-on-surface/10 hover:border-primary/30 transition-all group">
+            <a
+              href="mailto:ahosanulhaquenoor@gmail.com"
+              className="flex items-center gap-4 sm:gap-5 p-4 sm:p-5 rounded-2xl bg-[#120822]/80 border border-on-surface/10 hover:border-primary/40 transition-all group"
+            >
               <div className="w-10 h-10 shrink-0 rounded-xl bg-[#1a0b33] border border-white/5 flex items-center justify-center text-primary group-hover:scale-110 transition-transform">
                 <span className="material-symbols-outlined text-[18px]">mail</span>
               </div>
               <div className="min-w-0">
                 <p className="text-[10px] text-on-surface-variant uppercase tracking-widest font-bold mb-1">Email</p>
-                <p className="text-xs sm:text-sm font-semibold text-on-surface tracking-wide break-all">
+                <p className="text-xs sm:text-sm font-semibold text-on-surface tracking-wide break-all group-hover:text-primary transition-colors">
                   ahosanulhaquenoor@gmail.com
                 </p>
               </div>
-            </div>
+            </a>
 
-            <div className="flex items-center gap-5 p-5 rounded-2xl bg-[#120822]/80 border border-on-surface/10 hover:border-primary/30 transition-all group">
+            <a
+              href="tel:+8801851600159"
+              className="flex items-center gap-5 p-5 rounded-2xl bg-[#120822]/80 border border-on-surface/10 hover:border-primary/40 transition-all group"
+            >
               <div className="w-10 h-10 rounded-xl bg-[#1a0b33] border border-white/5 flex items-center justify-center text-primary group-hover:scale-110 transition-transform">
                 <span className="material-symbols-outlined text-[18px]">call</span>
               </div>
               <div>
                 <p className="text-[10px] text-on-surface-variant uppercase tracking-widest font-bold mb-1">Phone</p>
-                <p className="text-xs sm:text-sm font-semibold text-on-surface tracking-wide">+8801851600159</p>
+                <p className="text-xs sm:text-sm font-semibold text-on-surface tracking-wide group-hover:text-primary transition-colors">
+                  +8801851600159
+                </p>
               </div>
-            </div>
+            </a>
 
-            <div className="flex items-center gap-5 p-5 rounded-2xl bg-[#120822]/80 border border-on-surface/10 hover:border-primary/30 transition-all group">
+            <a
+              href="https://maps.google.com/?q=Khulna,Bangladesh"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-center gap-5 p-5 rounded-2xl bg-[#120822]/80 border border-on-surface/10 hover:border-primary/40 transition-all group"
+            >
               <div className="w-10 h-10 rounded-xl bg-[#1a0b33] border border-white/5 flex items-center justify-center text-primary group-hover:scale-110 transition-transform">
                 <span className="material-symbols-outlined text-[18px]">location_on</span>
               </div>
               <div>
                 <p className="text-[10px] text-on-surface-variant uppercase tracking-widest font-bold mb-1">Location</p>
-                <p className="text-xs sm:text-sm font-semibold text-on-surface tracking-wide">Khulna, Bangladesh</p>
+                <p className="text-xs sm:text-sm font-semibold text-on-surface tracking-wide group-hover:text-primary transition-colors">
+                  Khulna, Bangladesh
+                </p>
               </div>
-            </div>
+            </a>
           </div>
 
           <div>
@@ -163,6 +205,7 @@ const Contact = () => {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                 <div>
                   <input
+                    name="name"
                     value={form.name}
                     onChange={(e) => setForm((prev) => ({ ...prev, name: e.target.value }))}
                     className="w-full bg-[#1a0b33] border border-white/5 rounded-xl px-5 py-3.5 text-sm text-on-surface placeholder:text-on-surface-variant/50 focus:ring-1 focus:ring-primary focus:border-primary transition-all outline-none"
@@ -176,6 +219,7 @@ const Contact = () => {
                 </div>
                 <div>
                   <input
+                    name="email"
                     value={form.email}
                     onChange={(e) => setForm((prev) => ({ ...prev, email: e.target.value }))}
                     className="w-full bg-[#1a0b33] border border-white/5 rounded-xl px-5 py-3.5 text-sm text-on-surface placeholder:text-on-surface-variant/50 focus:ring-1 focus:ring-primary focus:border-primary transition-all outline-none"
@@ -191,6 +235,7 @@ const Contact = () => {
 
               <div>
                 <input
+                  name="subject"
                   value={form.subject}
                   onChange={(e) => setForm((prev) => ({ ...prev, subject: e.target.value }))}
                   className="w-full bg-[#1a0b33] border border-white/5 rounded-xl px-5 py-3.5 text-sm text-on-surface placeholder:text-on-surface-variant/50 focus:ring-1 focus:ring-primary focus:border-primary transition-all outline-none"
@@ -205,6 +250,7 @@ const Contact = () => {
 
               <div className="flex-1">
                 <textarea
+                  name="message"
                   value={form.message}
                   onChange={(e) => setForm((prev) => ({ ...prev, message: e.target.value }))}
                   className="w-full h-full min-h-[160px] bg-[#1a0b33] border border-white/5 rounded-xl px-5 py-4 text-sm text-on-surface placeholder:text-on-surface-variant/50 focus:ring-1 focus:ring-primary focus:border-primary transition-all outline-none resize-none"

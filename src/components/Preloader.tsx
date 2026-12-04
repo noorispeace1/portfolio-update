@@ -1,6 +1,12 @@
 "use client";
 import React, { useState, useEffect } from "react";
 
+declare global {
+  interface Window {
+    __preloaderDone?: boolean;
+  }
+}
+
 const FULL_NAME = "Ahosanul Haque Noor";
 
 const Preloader = () => {
@@ -9,23 +15,32 @@ const Preloader = () => {
 
   useEffect(() => {
     if (typeof window !== "undefined") {
+      window.__preloaderDone = false;
       window.history.scrollRestoration = "manual";
-      window.scrollTo(0, 0);
+      if (!window.location.hash || window.location.hash === "#hero") {
+        window.scrollTo(0, 0);
+      }
     }
 
     const interval = setInterval(() => {
       setProgress((prev) => {
         if (prev >= 100) {
           clearInterval(interval);
-          if (typeof window !== "undefined") {
+          if (typeof window !== "undefined" && (!window.location.hash || window.location.hash === "#hero")) {
             window.scrollTo(0, 0);
           }
-          setTimeout(() => setLoading(false), 380);
+          setTimeout(() => {
+            setLoading(false);
+            if (typeof window !== "undefined") {
+              window.__preloaderDone = true;
+              window.dispatchEvent(new Event("preloader-done"));
+            }
+          }, 260);
           return 100;
         }
-        return prev + 2;
+        return Math.min(prev + 4, 100);
       });
-    }, 24);
+    }, 18);
 
     return () => clearInterval(interval);
   }, []);
@@ -34,10 +49,9 @@ const Preloader = () => {
 
   return (
     <div
-      className={`fixed inset-0 z-[99999] bg-[#0c0e12] flex flex-col items-center justify-center px-4 transition-all duration-500 overflow-hidden ${
+      className={`fixed inset-0 z-[99999] bg-[#0c0e12]/92 backdrop-blur-xl flex flex-col items-center justify-center px-4 transition-all duration-400 overflow-hidden ${
         progress === 100 ? "opacity-0 pointer-events-none" : "opacity-100"
       }`}
-      style={{ backgroundColor: "#0c0e12" }}
       role="status"
       aria-label="Loading Ahosanul Haque Noor Portfolio"
     >

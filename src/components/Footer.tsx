@@ -3,6 +3,7 @@ import React from 'react';
 import Link from 'next/link';
 import { motion } from 'framer-motion';
 import { FaGithub, FaLinkedin, FaYoutube } from 'react-icons/fa';
+import { handleSectionLinkClick } from '@/lib/scrollToSection';
 
 const Footer = () => {
   const marqueeText =
@@ -40,7 +41,8 @@ const Footer = () => {
         </p>
 
         <Link
-          href="#contact"
+          href="/#contact"
+          onClick={(e) => handleSectionLinkClick(e, 'contact')}
           className="group relative inline-flex items-center gap-3 px-8 py-4 bg-[#6929c4] hover:bg-[#7c3aed] text-white rounded-full font-bold text-sm tracking-wide transition-all shadow-[0_0_30px_rgba(105,41,196,0.3)] hover:shadow-[0_0_40px_rgba(124,58,237,0.5)] hover:-translate-y-1"
         >
           Start a Conversation
